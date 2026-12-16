@@ -260,7 +260,11 @@ export function computeNextCheckAt(fromIso: string, intervalHours: number): stri
   const baseMs = Date.parse(fromIso);
   const safeMs = Number.isNaN(baseMs) ? Date.now() : baseMs;
   const clampedHours = Math.max(MIN_CHECK_INTERVAL_HOURS, Math.min(MAX_CHECK_INTERVAL_HOURS, Math.round(intervalHours)));
-  return new Date(safeMs + clampedHours * 60 * 60 * 1000).toISOString();
+  // Grace buffer: a check that finishes seconds after a cron tick would otherwise
+  // set nextCheckAt just past the next tick and get skipped for a full interval.
+  // Pull nextCheckAt slightly earlier so the scheduled runner always picks it up.
+  const GRACE_MS = 90_000;
+  return new Date(safeMs + clampedHours * 60 * 60 * 1000 - GRACE_MS).toISOString();
 }
 
 export interface PriceDropEvaluation {
